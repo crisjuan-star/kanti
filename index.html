@@ -1133,19 +1133,55 @@
     }
 
     let dbInfo = { connected: false, driver: 'local', database: 'localStorage' };
+    let activeApiUrl = null; // Otomatis mendeteksi '/api/db' (Vercel Online) atau 'api.php' (Lokal PHP)
+    let apiResolvePromise = null;
     let localWriteSeq = 0;
     let pendingSaves = 0;
 
-    function pushToDatabase(action, payload) {
+    async function resolveApiUrl() {
+      if (activeApiUrl) return activeApiUrl;
+      if (window.location.protocol === 'file:') return null;
+      if (apiResolvePromise) return apiResolvePromise;
+
+      apiResolvePromise = (async () => {
+        const candidates = ['/api/db', 'api.php'];
+        for (const url of candidates) {
+          try {
+            const res = await fetch(`${url}?action=status`, { cache: 'no-store' });
+            if (!res.ok) continue;
+            const ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (!ct.includes('application/json')) continue;
+            const data = await res.json();
+            if (data && data.ok) {
+              activeApiUrl = url;
+              dbInfo = { connected: true, driver: data.driver, database: data.database };
+              return activeApiUrl;
+            }
+          } catch (e) {}
+        }
+        return null;
+      })().finally(() => {
+        apiResolvePromise = null;
+      });
+
+      return apiResolvePromise;
+    }
+
+    async function pushToDatabase(action, payload) {
       localWriteSeq++;
       pendingSaves++;
-      fetch(`api.php?action=${action}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      }).catch(() => {}).finally(() => {
+      try {
+        const apiUrl = await resolveApiUrl();
+        if (!apiUrl) return;
+        await fetch(`${apiUrl}?action=${action}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+      } catch (e) {
+      } finally {
         pendingSaves = Math.max(0, pendingSaves - 1);
-      });
+      }
     }
 
     let lastSyncHash = '';
@@ -1154,13 +1190,54 @@
       if (pendingSaves > 0) return;
       const startSeq = localWriteSeq;
       try {
-        const res = await fetch('api.php?action=load', { cache: 'no-store' });
+        const apiUrl = await resolveApiUrl();
+        if (!apiUrl) return;
+        const res = await fetch(`${apiUrl}?action=load`, { cache: 'no-store' });
         if (!res.ok) return;
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (!ct.includes('application/json')) return;
         const data = await res.json();
         // Abaikan hasil sync lama jika ada perubahan lokal yang terjadi saat request berjalan
         if (startSeq !== localWriteSeq || pendingSaves > 0) return;
         if (data && data.ok) {
           dbInfo = { connected: true, driver: data.driver, database: data.database };
+
+          const remoteEmpty =
+            (!data.users || data.users.length === 0) &&
+            (!data.menus || data.menus.length === 0) &&
+            (!data.orders || data.orders.length === 0) &&
+            (!data.chats || data.chats.length === 0);
+
+          const localUsers = loadJSON(STORAGE_KEYS.USERS, []);
+          const localMenus = loadJSON(STORAGE_KEYS.MENUS, []);
+          const localOrders = loadJSON(STORAGE_KEYS.ORDERS, []);
+          const localChats = loadJSON(STORAGE_KEYS.CHATS, []);
+          const localSysPay = loadJSON(STORAGE_KEYS.SYS_PAY, DEFAULT_SYS_PAY);
+          const hasLocalData = localUsers.length > 0 || localMenus.length > 0 || localOrders.length > 0 || localChats.length > 0;
+
+          // Migrasi otomatis: jika cloud masih kosong tapi browser ini sudah punya data lokal, unggah ke online storage
+          if (remoteEmpty && hasLocalData) {
+            if (apiUrl === '/api/db') {
+              await pushToDatabase('save_all', {
+                users: localUsers,
+                menus: localMenus,
+                orders: localOrders,
+                chats: localChats,
+                sysPay: localSysPay,
+              });
+            } else {
+              await Promise.all([
+                pushToDatabase('save_users', localUsers),
+                pushToDatabase('save_menus', localMenus),
+                pushToDatabase('save_orders', localOrders),
+                pushToDatabase('save_chats', localChats),
+                pushToDatabase('save_sys_pay', localSysPay),
+              ]);
+            }
+            lastSyncHash = JSON.stringify([localUsers.length, localMenus, localOrders, localChats.length, localSysPay]);
+            return;
+          }
+
           const nextHash = JSON.stringify([data.users?.length, data.menus, data.orders, data.chats?.length, data.sysPay]);
           saveJSON(STORAGE_KEYS.USERS, data.users || []);
           saveJSON(STORAGE_KEYS.MENUS, data.menus || []);
