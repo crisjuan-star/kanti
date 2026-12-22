@@ -2,133 +2,282 @@
 <html lang="id">
 
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Kantin Kita — Realtime</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kantin Kita — Realtime</title>
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
 <body class="bg-slate-950 text-slate-100 min-h-screen">
-    <header class="sticky top-0 z-20 backdrop-blur bg-slate-950/80 border-b border-slate-800">
-        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-                <h1 class="text-xl font-bold tracking-tight">Kantin Kita</h1>
-                <p class="text-xs text-emerald-400" id="status">● Menghubungkan ke Supabase Realtime...</p>
-            </div>
-            <div class="flex gap-2">
-                <button data-tab="pengunjung" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-emerald-500 text-slate-950">Pengunjung</button>
-                <button data-tab="tenant" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-200">Panel Tenant</button>
-                <button data-tab="pesan" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-200">Pesan</button>
-            </div>
-        </div>
-    </header>
+  <header class="sticky top-0 z-20 backdrop-blur bg-slate-950/80 border-b border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">Kantin Kita</h1>
+        <p class="text-xs text-emerald-400" id="status">● Menghubungkan ke Supabase Realtime...</p>
+      </div>
+      <div class="flex gap-2">
+        <button data-tab="pengunjung" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-emerald-500 text-slate-950">Pengunjung</button>
+        <button data-tab="tenant" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-200">Panel Tenant</button>
+        <button data-tab="pesan" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-200">Pesan</button>
+      </div>
+    </div>
+  </header>
 
-    <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
-        <div id="toast" class="hidden p-3 rounded-xl text-sm border"></div>
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <div id="toast" class="hidden p-3 rounded-xl text-sm border"></div>
 
-        <!-- TAB PENGUNJUNG -->
-        <section id="tab-pengunjung" class="space-y-4">
-            <div class="flex flex-wrap gap-3 items-center justify-between">
-                <input id="searchInput" type="text" placeholder="Cari menu atau nama tenant..." class="w-full sm:w-96 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 focus:outline-none focus:border-emerald-500 text-sm" />
-            </div>
-            <div id="menuGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-        </section>
+    <!-- TAB PENGUNJUNG -->
+    <section id="tab-pengunjung" class="space-y-4">
+      <div class="flex flex-wrap gap-3 items-center justify-between">
+        <input id="searchInput" type="text" placeholder="Cari menu atau nama tenant..." class="w-full sm:w-96 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 focus:outline-none focus:border-emerald-500 text-sm" />
+      </div>
+      <div id="menuGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
 
-        <!-- TAB TENANT -->
-        <section id="tab-tenant" class="hidden space-y-6">
-            <form id="addMenuForm" class="p-5 rounded-2xl bg-slate-900 border border-slate-800 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <h2 class="sm:col-span-2 lg:col-span-3 font-semibold text-lg">Tambah Menu Baru</h2>
-                <input required name="tenant_name" placeholder="Nama Tenant (mis: Warung Bu Sari)" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm" />
-                <input required name="name" placeholder="Nama Menu (mis: Nasi Goreng)" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm" />
-                <input required type="number" min="0" name="price" placeholder="Harga (Rp)" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm" />
-                <input required type="number" min="0" name="stock" placeholder="Stok" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm" />
-                <input name="image_url" placeholder="URL Foto (opsional)" class="sm:col-span-2 px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm" />
-                <button type="submit" class="sm:col-span-2 lg:col-span-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm">
+    <!-- TAB TENANT -->
+    <section id="tab-tenant" class="hidden space-y-6">
+      <form id="addMenuForm" class="p-5 rounded-2xl bg-slate-900 border border-slate-800 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <h2 class="sm:col-span-2 lg:col-span-3 font-semibold text-lg">Tambah Menu Baru</h2>
+        <input required name="tenant_name" placeholder="Nama Tenant (mis: Warung Bu Sari)" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm" />
+        <input required name="name" placeholder="Nama Menu (mis: Nasi Goreng)" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm" />
+        <input required type="number" min="0" name="price" placeholder="Harga (Rp)" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm" />
+        <input required type="number" min="0" name="stock" placeholder="Stok" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm" />
+        <input name="image_url" placeholder="URL Foto (opsional)" class="sm:col-span-2 px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm" />
+        <button type="submit" class="sm:col-span-2 lg:col-span-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm">
           Simpan Menu ke Cloud
         </button>
-            </form>
+      </form>
 
-            <div class="space-y-3">
-                <h2 class="font-semibold text-lg">Kelola Stok Realtime</h2>
-                <div id="tenantList" class="space-y-2"></div>
-            </div>
-        </section>
+      <div class="space-y-3">
+        <h2 class="font-semibold text-lg">Kelola Stok Realtime</h2>
+        <div id="tenantList" class="space-y-2"></div>
+      </div>
+    </section>
 
-        <!-- TAB PESAN -->
-        <section id="tab-pesan" class="hidden grid md:grid-cols-2 gap-6">
-            <form id="msgForm" class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3 h-fit">
-                <h2 class="font-semibold text-lg">Kirim Pesan ke Tenant</h2>
-                <input required name="sender_name" placeholder="Nama Kamu" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm" />
-                <input required name="tenant_name" placeholder="Nama Tenant Tujuan" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm" />
-                <textarea required name="body" rows="3" placeholder="Contoh: Kak, ayam gepreknya masih ready 2 porsi?" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm"></textarea>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm">
+    <!-- TAB PESAN -->
+    <section id="tab-pesan" class="hidden grid md:grid-cols-2 gap-6">
+      <form id="msgForm" class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3 h-fit">
+        <h2 class="font-semibold text-lg">Kirim Pesan ke Tenant</h2>
+        <input required name="sender_name" placeholder="Nama Kamu" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm" />
+        <input required name="tenant_name" placeholder="Nama Tenant Tujuan" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm" />
+        <textarea required name="body" rows="3" placeholder="Contoh: Kak, ayam gepreknya masih ready 2 porsi?" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm"></textarea>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm">
           Kirim Pesan
         </button>
-            </form>
+      </form>
 
-            <div class="space-y-3">
-                <h2 class="font-semibold text-lg">Pesan Masuk (Realtime)</h2>
-                <div id="msgList" class="space-y-3"></div>
-            </div>
-        </section>
-    </main>
+      <div class="space-y-3">
+        <h2 class="font-semibold text-lg">Pesan Masuk (Realtime)</h2>
+        <div id="msgList" class="space-y-3"></div>
+      </div>
+    </section>
+  </main>
 
-    <script type="module">
-        import { getMenus, addMenu, updateMenuStock, deleteMenu, getMessages, sendMessage, subscribeRealtime } from "./supabase-store.js"; let menus = []; let messages = []; const rupiah = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID"); function showToast(message,
-        isError = false) { const toast = document.getElementById("toast"); toast.textContent = message; toast.className = isError ? "p-3 rounded-xl text-sm border bg-rose-500/15 border-rose-500/40 text-rose-200" : "p-3 rounded-xl text-sm border bg-emerald-500/15
-        border-emerald-500/40 text-emerald-200"; toast.classList.remove("hidden"); clearTimeout(showToast._timer); showToast._timer = setTimeout(() => toast.classList.add("hidden"), 3500); } function renderMenus() { const q = document.getElementById("searchInput").value.trim().toLowerCase();
-        const filtered = menus.filter(m => !q || (m.name || "").toLowerCase().includes(q) || (m.tenant_name || "").toLowerCase().includes(q) ); const grid = document.getElementById("menuGrid"); grid.innerHTML = filtered.length ? filtered.map(m => `
-        <article class="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
-            ${m.image_url ? `<img src="${m.image_url}" alt="${m.name}" class="w-full h-40 object-cover">` : `
-            <div class="w-full h-40 bg-slate-800/60 flex items-center justify-center text-slate-500 text-sm">Tidak ada foto</div>`}
+  <script type="module">
+    import {
+      getMenus,
+      addMenu,
+      updateMenuStock,
+      deleteMenu,
+      getMessages,
+      sendMessage,
+      subscribeRealtime,
+    } from "./db.js";
+
+    let menus = [];
+    let messages = [];
+
+    const rupiah = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.className = isError
+        ? "p-3 rounded-xl text-sm border bg-rose-500/15 border-rose-500/40 text-rose-200"
+        : "p-3 rounded-xl text-sm border bg-emerald-500/15 border-emerald-500/40 text-emerald-200";
+      toast.classList.remove("hidden");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toast.classList.add("hidden"), 3500);
+    }
+
+    function renderMenus() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = menus.filter(
+        (m) =>
+          !q ||
+          (m.name || "").toLowerCase().includes(q) ||
+          (m.tenant_name || "").toLowerCase().includes(q)
+      );
+
+      const grid = document.getElementById("menuGrid");
+      grid.innerHTML = filtered.length
+        ? filtered
+            .map(
+              (m) => `
+          <article class="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
+            ${
+              m.image_url
+                ? `<img src="${escapeHtml(m.image_url)}" alt="${escapeHtml(m.name)}" class="w-full h-40 object-cover">`
+                : `<div class="w-full h-40 bg-slate-800/60 flex items-center justify-center text-slate-500 text-sm">Tidak ada foto</div>`
+            }
             <div class="p-4 space-y-2">
-                <div class="flex items-start justify-between gap-2">
-                    <div>
-                        <h3 class="font-semibold">${m.name}</h3>
-                        <p class="text-xs text-slate-400">${m.tenant_name}</p>
-                    </div>
-                    <span class="px-2.5 py-1 rounded-full text-xs font-medium ${m.stock > 0 ? " bg-emerald-500/15 text-emerald-400 " : "bg-rose-500/15 text-rose-400 "}">
-                ${m.stock > 0 ? `Stok ${m.stock}` : "Habis"}
-              </span>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-semibold">${escapeHtml(m.name)}</h3>
+                  <p class="text-xs text-slate-400">${escapeHtml(m.tenant_name)}</p>
                 </div>
-                <p class="text-lg font-bold text-emerald-400">${rupiah(m.price)}</p>
+                <span class="px-2.5 py-1 rounded-full text-xs font-medium ${
+                  m.stock > 0
+                    ? "bg-emerald-500/15 text-emerald-400"
+                    : "bg-rose-500/15 text-rose-400"
+                }">
+                  ${m.stock > 0 ? `Stok ${m.stock}` : "Habis"}
+                </span>
+              </div>
+              <p class="text-lg font-bold text-emerald-400">${rupiah(m.price)}</p>
             </div>
-        </article>
-        `).join("") : `
-        <p class="text-slate-400 text-sm">Belum ada menu.</p>`; const tenantList = document.getElementById("tenantList"); tenantList.innerHTML = menus.length ? menus.map(m => `
-        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          </article>
+        `
+            )
+            .join("")
+        : `<p class="text-slate-400 text-sm">Belum ada menu.</p>`;
+
+      const tenantList = document.getElementById("tenantList");
+      tenantList.innerHTML = menus.length
+        ? menus
+            .map(
+              (m) => `
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
             <div>
-                <p class="font-medium">${m.name} <span class="text-xs text-slate-400">(${m.tenant_name})</span></p>
-                <p class="text-xs text-slate-400">${rupiah(m.price)} • Stok saat ini: <b>${m.stock}</b></p>
+              <p class="font-medium">${escapeHtml(m.name)} <span class="text-xs text-slate-400">(${escapeHtml(m.tenant_name)})</span></p>
+              <p class="text-xs text-slate-400">${rupiah(m.price)} • Stok saat ini: <b>${m.stock}</b></p>
             </div>
             <div class="flex items-center gap-2">
-                <button data-act="dec" data-id="${m.id}" data-stock="${m.stock}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">-</button>
-                <button data-act="inc" data-id="${m.id}" data-stock="${m.stock}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">+</button>
-                <button data-act="del" data-id="${m.id}" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 text-sm">Hapus</button>
+              <button data-act="dec" data-id="${escapeHtml(m.id)}" data-stock="${m.stock}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">-</button>
+              <button data-act="inc" data-id="${escapeHtml(m.id)}" data-stock="${m.stock}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">+</button>
+              <button data-act="del" data-id="${escapeHtml(m.id)}" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 text-sm">Hapus</button>
             </div>
-        </div>
-        `).join("") : `
-        <p class="text-slate-400 text-sm">Belum ada menu untuk dikelola.</p>`; } function renderMessages() { const box = document.getElementById("msgList"); box.innerHTML = messages.length ? messages.map(msg => `
-        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
+          </div>
+        `
+            )
+            .join("")
+        : `<p class="text-slate-400 text-sm">Belum ada menu untuk dikelola.</p>`;
+    }
+
+    function renderMessages() {
+      const box = document.getElementById("msgList");
+      box.innerHTML = messages.length
+        ? messages
+            .map(
+              (msg) => `
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
             <div class="flex justify-between text-xs text-slate-400 mb-1">
-                <span><b class="text-slate-200">${msg.sender_name}</b> → ${msg.tenant_name}</span>
-                <span>${new Date(msg.created_at).toLocaleString("id-ID")}</span>
+              <span><b class="text-slate-200">${escapeHtml(msg.sender_name)}</b> → ${escapeHtml(msg.tenant_name)}</span>
+              <span>${new Date(msg.created_at).toLocaleString("id-ID")}</span>
             </div>
-            <p class="text-sm text-slate-200">${msg.body}</p>
-        </div>
-        `).join("") : `
-        <p class="text-slate-400 text-sm">Belum ada pesan.</p>`; } // Tabs document.querySelectorAll(".tab-btn").forEach(btn => { btn.addEventListener("click", () => { const target = btn.dataset.tab; document.querySelectorAll("main > section").forEach(s => s.classList.add("hidden"));
-        document.getElementById(`tab-${target}`).classList.remove("hidden"); document.querySelectorAll(".tab-btn").forEach(b => { b.className = "tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-200"; }); btn.className = "tab-btn
-        px-4 py-2 rounded-lg text-sm font-medium bg-emerald-500 text-slate-950"; }); }); // Events document.getElementById("searchInput").addEventListener("input", renderMenus); document.getElementById("addMenuForm").addEventListener("submit", async (e)
-        => { e.preventDefault(); try { const fd = new FormData(e.target); await addMenu(Object.fromEntries(fd.entries())); e.target.reset(); menus = await getMenus(); renderMenus(); showToast("Menu berhasil disimpan ke Supabase."); } catch (err) { showToast("Gagal
-        simpan menu: " + (err.message || err), true); } }); document.getElementById("tenantList").addEventListener("click", async (e) => { const btn = e.target.closest("button"); if (!btn) return; const { act, id, stock } = btn.dataset; try { if (act
-        === "inc") await updateMenuStock(id, Number(stock) + 1); if (act === "dec") await updateMenuStock(id, Number(stock) - 1); if (act === "del") await deleteMenu(id); menus = await getMenus(); renderMenus(); showToast("Perubahan menu tersimpan.");
-        } catch (err) { showToast("Gagal update menu: " + (err.message || err), true); } }); document.getElementById("msgForm").addEventListener("submit", async (e) => { e.preventDefault(); try { const fd = new FormData(e.target); await sendMessage(Object.fromEntries(fd.entries()));
-        e.target.reset(); messages = await getMessages(); renderMessages(); showToast("Pesan terkirim."); } catch (err) { showToast("Gagal kirim pesan: " + (err.message || err), true); } }); // Init async function init() { try { [menus, messages] = await
-        Promise.all([getMenus(), getMessages()]); renderMenus(); renderMessages(); document.getElementById("status").textContent = "● Realtime aktif (tersambung ke Supabase)"; subscribeRealtime({ onMenusChange: (latest) => { menus = latest; renderMenus();
-        }, onMessagesChange: (latest) => { messages = latest; renderMessages(); }, }); } catch (err) { document.getElementById("status").textContent = "● Gagal terhubung ke Supabase"; document.getElementById("status").className = "text-xs text-rose-400";
-        showToast("Cek URL/Publishable key di supabase-store.js: " + (err.message || err), true); } } init();
-    </script>
+            <p class="text-sm text-slate-200">${escapeHtml(msg.body)}</p>
+          </div>
+        `
+            )
+            .join("")
+        : `<p class="text-slate-400 text-sm">Belum ada pesan.</p>`;
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll("main > section").forEach((s) => s.classList.add("hidden"));
+        document.getElementById(`tab-${target}`).classList.remove("hidden");
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          b.className = "tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-200";
+        });
+        btn.className = "tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-emerald-500 text-slate-950";
+      });
+    });
+
+    // Events
+    document.getElementById("searchInput").addEventListener("input", renderMenus);
+
+    document.getElementById("addMenuForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const fd = new FormData(e.target);
+        await addMenu(Object.fromEntries(fd.entries()));
+        e.target.reset();
+        menus = await getMenus();
+        renderMenus();
+        showToast("Menu berhasil disimpan ke Supabase.");
+      } catch (err) {
+        showToast("Gagal simpan menu: " + (err.message || err), true);
+      }
+    });
+
+    document.getElementById("tenantList").addEventListener("click", async (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const { act, id, stock } = btn.dataset;
+      try {
+        if (act === "inc") await updateMenuStock(id, Number(stock) + 1);
+        if (act === "dec") await updateMenuStock(id, Number(stock) - 1);
+        if (act === "del") await deleteMenu(id);
+        menus = await getMenus();
+        renderMenus();
+        showToast("Perubahan menu tersimpan.");
+      } catch (err) {
+        showToast("Gagal update menu: " + (err.message || err), true);
+      }
+    });
+
+    document.getElementById("msgForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const fd = new FormData(e.target);
+        await sendMessage(Object.fromEntries(fd.entries()));
+        e.target.reset();
+        messages = await getMessages();
+        renderMessages();
+        showToast("Pesan terkirim.");
+      } catch (err) {
+        showToast("Gagal kirim pesan: " + (err.message || err), true);
+      }
+    });
+
+    // Init
+    async function init() {
+      try {
+        [menus, messages] = await Promise.all([getMenus(), getMessages()]);
+        renderMenus();
+        renderMessages();
+        document.getElementById("status").textContent = "● Realtime aktif (tersambung ke Supabase)";
+        subscribeRealtime({
+          onMenusChange: (latest) => {
+            menus = latest;
+            renderMenus();
+          },
+          onMessagesChange: (latest) => {
+            messages = latest;
+            renderMessages();
+          },
+        });
+      } catch (err) {
+        document.getElementById("status").textContent = "● Gagal terhubung ke Supabase";
+        document.getElementById("status").className = "text-xs text-rose-400";
+        showToast("Cek URL/Publishable key di db.js: " + (err.message || err), true);
+      }
+    }
+
+    init();
+  </script>
 </body>
 
 </html>
