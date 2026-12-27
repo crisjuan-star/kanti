@@ -1,104 +1,47 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const SUPABASE_URL = "https://zjyjimtggsefldtcchzq.supabase.co";
-// Ganti dengan Publishable key penuh (klik tombol Copy di dashboard Supabase > API Keys)
-const SUPABASE_ANON_KEY = "sb_publishable_kcM40FJeb2-ixW5AYTo3ww_WDSxd...";
+const SUPABASE_URL = "https://PROJECT_REF.supabase.co";
+const SUPABASE_KEY = "ANON_KEY_KAMU";
+const TABLE = "kantin_storage";
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const MENU_CACHE_KEY = "kantinkita_menus_cache";
-const MSG_CACHE_KEY = "kantinkita_messages_cache";
+// Baca data (pakai cache lokal dulu biar instan, lalu ambil dari cloud)
+export async function loadData(key, fallback = null) {
+  const cached = localStorage.getItem(key);
+  let value = cached ? JSON.parse(cached) : fallback;
 
-export async function getMenus() {
-  const { data, error } = await supabase
-    .from("menus")
-    .select("*")
-    .order("updated_at", { ascending: false });
-
-  if (error) {
-    console.warn("Gagal ambil menu dari Supabase, pakai cache lokal:", error.message);
-    return JSON.parse(localStorage.getItem(MENU_CACHE_KEY) || "[]");
+  const { data } = await sb.from(TABLE).select("value").eq("key", key).maybeSingle();
+  if (data) {
+    value = data.value;
+    localStorage.setItem(key, JSON.stringify(value));
   }
-  localStorage.setItem(MENU_CACHE_KEY, JSON.stringify(data || []));
-  return data || [];
+  return value;
 }
 
-export async function addMenu(menu) {
-  const imageUrl = menu.image_url ? menu.image_url.trim() : "";
-  const { data, error } = await supabase
-    .from("menus")
-    .insert({
-      tenant_name: menu.tenant_name.trim(),
-      name: menu.name.trim(),
-      price: Number(menu.price),
-      stock: Number(menu.stock),
-      image_url: imageUrl || null,
-      updated_at: new Date().toISOString(),
-    })
-    .select()
-    .single();
-  if (error) throw error;
-  return data;
+// Simpan data ke cloud + cache lokal
+export async function saveData(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+  await sb.from(TABLE).upsert(
+    { key, value, updated_at: new Date().toISOString() },
+    { onConflict: "key" }
+  );
 }
 
-export async function updateMenuStock(id, stock) {
-  const { error } = await supabase
-    .from("menus")
-    .update({
-      stock: Math.max(0, Number(stock)),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
-  if (error) throw error;
-}
-
-export async function deleteMenu(id) {
-  const { error } = await supabase.from("menus").delete().eq("id", id);
-  if (error) throw error;
-}
-
-export async function getMessages() {
-  const { data, error } = await supabase
-    .from("messages")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    console.warn("Gagal ambil pesan, pakai cache lokal:", error.message);
-    return JSON.parse(localStorage.getItem(MSG_CACHE_KEY) || "[]");
-  }
-  localStorage.setItem(MSG_CACHE_KEY, JSON.stringify(data || []));
-  return data || [];
-}
-
-export async function sendMessage({ sender_name, tenant_name, body }) {
-  const { data, error } = await supabase
-    .from("messages")
-    .insert({
-      sender_name: sender_name.trim(),
-      tenant_name: tenant_name.trim(),
-      body: body.trim(),
-    })
-    .select()
-    .single();
-  if (error) throw error;
-  return data;
-}
-
-export function subscribeRealtime({ onMenusChange, onMessagesChange }) {
-  const channel = supabase
-    .channel("kantinkita-realtime")
+// Dengarkan perubahan realtime dari HP/laptop lain
+export function watchData(key, callback) {
+  return sb
+    .channel("watch-" + key)
     .on(
       "postgres_changes",
-      { event: "*", schema: "public", table: "menus" },
-      async () => onMenusChange(await getMenus())
-    )
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "messages" },
-      async () => onMessagesChange(await getMessages())
+      { event: "*", schema: "public", table: TABLE, filter: `key=eq.${key}` },
+      (payload) => {
+        const next = payload.new?.value;
+        if (next !== undefined) {
+          localStorage.setItem(key, JSON.stringify(next));
+          callback(next);
+        }
+      }
     )
     .subscribe();
-
-  return channel;
 }
