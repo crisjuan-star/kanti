@@ -848,7 +848,7 @@
             if (window.location.protocol === 'file:') return null;
             if (apiResolvePromise) return apiResolvePromise;
             apiResolvePromise = (async() => {
-                for (const url of['/api/db', 'api.php']) {
+                for (const url of['/api/db']) {
                     try {
                         const res = await fetch(`${url}?action=status`, {
                             cache: 'no-store'
@@ -1975,7 +1975,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         (function() {
-            const SB_URL = 'https://zjyjimtggsefldtcczhq.supabase.co';
+            const SB_URL = 'https://zjyjimtggsefldtcchzq.supabase.co';
             const SB_KEY = 'sb_publishable_kcM40FJeb2-ixW5AYTo3ww_WDSxd4Yu';
             if (!window.supabase || !SB_URL || !SB_KEY) return;
 
