@@ -1977,18 +1977,32 @@
         (function() {
             const SB_URL = 'https://zjyjimtggsefldtcczhq.supabase.co';
             const SB_KEY = 'sb_publishable_kcM40FJeb2-ixW5AYTo3ww_WDSxd4Yu';
-            if (!window.supabase || !SB_KEY) return;
+            if (!window.supabase || !SB_URL || !SB_KEY) return;
 
             const sb = window.supabase.createClient(SB_URL, SB_KEY);
+            let sbPendingWrites = 0;
 
             async function syncRows(table, rows, mapRow) {
                 if (!Array.isArray(rows) || rows.length === 0) return;
-                const {
-                    error
-                } = await sb.from(table).upsert(rows.map(mapRow), {
-                    onConflict: 'id'
-                });
-                if (error) console.warn('Supabase sync error (' + table + '):', error.message);
+                const mapped = rows.filter(x => x && x.id).map(mapRow);
+                if (mapped.length === 0) return;
+                sbPendingWrites++;
+                try {
+                    const {
+                        error
+                    } = await sb
+                        .from(table)
+                        .upsert(mapped, {
+                            onConflict: 'id'
+                        });
+                    if (error) {
+                        console.warn(`Supabase sync error (${table}):`, error.message);
+                    }
+                } catch (err) {
+                    console.warn(`Supabase network error (${table}):`, err.message);
+                } finally {
+                    sbPendingWrites = Math.max(0, sbPendingWrites - 1);
+                }
             }
 
             const _saveUsers = window.saveUsers;
@@ -2014,14 +2028,33 @@
                 return ok;
             };
 
-            const _deleteMenu = window.deleteMenu;
+            // Override deleteMenu agar tetap sinkron ke localStorage, API backend, dan Supabase
             window.deleteMenu = function(menuId) {
-                if (_deleteMenu) _deleteMenu(menuId);
-                sb.from('kk_menus').delete().eq('id', menuId).then(({
-                    error
-                }) => {
-                    if (error) console.warn('Supabase delete error:', error.message);
-                });
+                if (!confirm('Hapus menu ini dari katalog stand Anda?')) return;
+                const filtered = getMenus().filter(m => m.id !== menuId);
+                if (_saveMenus) {
+                    _saveMenus(filtered);
+                } else {
+                    saveJSON(STORAGE_KEYS.MENUS, filtered);
+                }
+                showToast('Menu berhasil dihapus.', 'info');
+                renderTenantDashboard(getCurrentUser());
+
+                sbPendingWrites++;
+                sb.from('kk_menus')
+                    .delete()
+                    .eq('id', menuId)
+                    .then(({
+                        error
+                    }) => {
+                        if (error) console.warn('Supabase delete error:', error.message);
+                    })
+                    .catch(err => {
+                        console.warn('Supabase delete network error:', err.message);
+                    })
+                    .finally(() => {
+                        sbPendingWrites = Math.max(0, sbPendingWrites - 1);
+                    });
             };
 
             const _saveOrders = window.saveOrders;
@@ -2052,40 +2085,86 @@
             const _saveSysPay = window.saveSysPay;
             window.saveSysPay = function(p) {
                 const ok = _saveSysPay ? _saveSysPay(p) : true;
-                sb.from('kk_sys_pay').upsert({
-                    id: 'default',
-                    data: p
-                }, {
-                    onConflict: 'id'
-                });
+                sbPendingWrites++;
+                sb.from('kk_sys_pay')
+                    .upsert({
+                        id: 'default',
+                        data: p
+                    }, {
+                        onConflict: 'id'
+                    })
+                    .then(({
+                        error
+                    }) => {
+                        if (error) console.warn('Supabase sys_pay error:', error.message);
+                    })
+                    .catch(err => {
+                        console.warn('Supabase sys_pay network error:', err.message);
+                    })
+                    .finally(() => {
+                        sbPendingWrites = Math.max(0, sbPendingWrites - 1);
+                    });
                 return ok;
             };
 
             async function pullFromSupabase() {
-                const [u, m, o, c, p] = await Promise.all([
-                    sb.from('kk_users').select('data'),
-                    sb.from('kk_menus').select('data'),
-                    sb.from('kk_orders').select('data'),
-                    sb.from('kk_chats').select('data').order('created_at', {
-                        ascending: true
-                    }),
-                    sb.from('kk_sys_pay').select('data').eq('id', 'default').maybeSingle(),
-                ]);
-                if (!u.error && u.data && u.data.length) saveJSON(STORAGE_KEYS.USERS, u.data.map(r => r.data));
-                if (!m.error && m.data && m.data.length) saveJSON(STORAGE_KEYS.MENUS, m.data.map(r => r.data));
-                if (!o.error && o.data && o.data.length) saveJSON(STORAGE_KEYS.ORDERS, o.data.map(r => r.data));
-                if (!c.error && c.data && c.data.length) saveJSON(STORAGE_KEYS.CHATS, c.data.map(r => r.data));
-                if (!p.error && p.data && p.data.data) saveJSON(STORAGE_KEYS.SYS_PAY, p.data.data);
+                if (sbPendingWrites > 0) return;
 
-                if (typeof renderMainView === 'function' && !document.getElementById('view-main').classList.contains('hidden')) {
-                    const searchActive = document.activeElement && document.activeElement.id === 'catalog-search-input';
-                    if (!searchActive) renderMainView();
+                try {
+                    const [u, m, o, c, p] = await Promise.all([
+                        sb.from('kk_users').select('data'),
+                        sb.from('kk_menus').select('data'),
+                        sb.from('kk_orders').select('data'),
+                        sb.from('kk_chats').select('data').order('created_at', {
+                            ascending: true
+                        }),
+                        sb.from('kk_sys_pay').select('data').eq('id', 'default').maybeSingle(),
+                    ]);
+
+                    if (sbPendingWrites > 0) return;
+
+                    if (!u.error && Array.isArray(u.data)) {
+                        saveJSON(STORAGE_KEYS.USERS, u.data.map(r => r.data).filter(Boolean));
+                    }
+                    if (!m.error && Array.isArray(m.data)) {
+                        saveJSON(STORAGE_KEYS.MENUS, m.data.map(r => r.data).filter(Boolean));
+                    }
+                    if (!o.error && Array.isArray(o.data)) {
+                        saveJSON(STORAGE_KEYS.ORDERS, o.data.map(r => r.data).filter(Boolean));
+                    }
+                    if (!c.error && Array.isArray(c.data)) {
+                        saveJSON(STORAGE_KEYS.CHATS, c.data.map(r => r.data).filter(Boolean));
+                    }
+                    if (!p.error && p.data && p.data.data) {
+                        saveJSON(STORAGE_KEYS.SYS_PAY, p.data.data);
+                    }
+
+                    const anyModalOpen = document.querySelector('#modal-payment.flex, #modal-add-menu.flex, #modal-tenant-payment.flex, #modal-admin-payment.flex');
+                    if (anyModalOpen) return;
+
+                    const adminView = document.getElementById('view-admin-dashboard');
+                    const mainView = document.getElementById('view-main');
+
+                    if (adminView && !adminView.classList.contains('hidden') && typeof renderAdminDashboard === 'function') {
+                        renderAdminDashboard();
+                    } else if (mainView && !mainView.classList.contains('hidden') && typeof renderMainView === 'function') {
+                        const searchActive = document.activeElement && document.activeElement.id === 'catalog-search-input';
+                        if (!searchActive) renderMainView();
+                        const chatModal = document.getElementById('modal-chat');
+                        if (chatModal && chatModal.classList.contains('flex') && typeof renderChatUI === 'function') {
+                            renderChatUI();
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Supabase pull error:', err.message);
                 }
             }
 
             window.addEventListener('load', () => {
                 pullFromSupabase();
-                setInterval(pullFromSupabase, 5000);
+                setInterval(() => {
+                    if (!document.hidden) pullFromSupabase();
+                }, 5000);
             });
         })();
     </script>
